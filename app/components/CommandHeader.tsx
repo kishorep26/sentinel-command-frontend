@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { UserButton } from '@clerk/nextjs'
-import { AlertTriangle, Shield, Clock, RotateCcw, GraduationCap, Siren } from 'lucide-react'
+import { AlertTriangle, Shield, RotateCcw, GraduationCap, Siren } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSentinel } from '@/app/store/sentinel'
 import { api } from '@/app/lib/api'

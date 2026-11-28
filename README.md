@@ -16,24 +16,27 @@ A modern frontend application for the Sentinel Command system, providing an intu
 - Dark mode support for extended use
 
 ## Technology Stack
-- Framework: React.js with TypeScript
-- State Management: Redux or Context API
-- UI Components: Material-UI or custom components
-- Routing: React Router
-- HTTP Client: Axios
-- Build Tool: Vite or Create React App
-- Styling: CSS Modules or Styled Components
+- Framework: Next.js 16 (App Router, Turbopack, React Compiler) with React 19 and TypeScript
+- Auth: Clerk (`@clerk/nextjs` 7), route protection in `proxy.ts`
+- State: Zustand 5, live updates over a WebSocket to the FastAPI backend
+- Maps: Leaflet 1.9 with React Leaflet 5
+- UI: Tailwind CSS 4, lucide-react icons, Sonner toasts, Outfit via `next/font`
+- Tooling: TypeScript 7 (`tsc`) with the TypeScript 6 compatibility package for typescript-eslint, ESLint 10, Vitest 5 + Testing Library
+- Runtime: Node.js 26 (`.nvmrc`, `engines`)
 
-- ## Screenshots
+## Screenshots
 
 ![Sentinel Command Interface](https://htbuikuqbwstckwscktq.supabase.co/storage/v1/object/public/images/projects/Sentinel-Command.png)
 
 ## Getting Started
-1. Install dependencies: npm install
-2. Configure API endpoints in .env file
-3. Start development server: npm start or npm run dev
-4. Access the application at http://localhost:3000
-5. Login with credentials to access the command dashboard
+1. Use Node.js 26 (`nvm use`) and install dependencies: `npm ci`
+2. Copy `.env.local.example` to `.env.local` and set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_API_KEY`,
+   `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`
+3. Start the development server: `npm run dev`
+4. Open http://localhost:3000
+
+Checks: `npm run type-check`, `npm run lint`, `npm test`, `npm run build`
 
 ## Deployment
-Optimized for deployment on Vercel, Netlify, AWS Amplify, or any static hosting platform with SPA support.
+Deployed on Vercel (build command `next build`, Node.js 26.x pinned through `engines` in `package.json`).
+Set the same environment variables in the Vercel project settings.
