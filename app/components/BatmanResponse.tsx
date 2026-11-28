@@ -1,25 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Zap } from 'lucide-react'
 import { useSentinel } from '@/app/store/sentinel'
 import { api } from '@/app/lib/api'
 
+const countActive = (incidents: { status: string }[]) =>
+  incidents.filter((i) => i.status !== 'resolved').length
+
 export default function BatmanResponse() {
-  const incidents = useSentinel((s) => s.incidents)
   const refresh = useSentinel((s) => s.refresh)
-  const activeCount = incidents.filter((i) => i.status !== 'resolved').length
 
   const [isActive, setIsActive] = useState(false)
   const [phase, setPhase] = useState<'idle' | 'alert' | 'deploy' | 'resolve'>('idle')
   const [countdown, setCountdown] = useState(10)
-
-  useEffect(() => {
-    if (activeCount > 8 && !isActive) {
-      triggerProtocol()
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCount])
 
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -39,7 +33,7 @@ export default function BatmanResponse() {
     }
 
     // Resolve all active incidents via the typed API layer
-    const active = incidents.filter((i) => i.status !== 'resolved')
+    const active = useSentinel.getState().incidents.filter((i) => i.status !== 'resolved')
     await Promise.allSettled(active.map((i) => api.incidents.resolve(i.id)))
     await refresh()
 
@@ -48,6 +42,21 @@ export default function BatmanResponse() {
     setPhase('idle')
     setCountdown(10)
   }
+
+  // Reads the latest isActive without re-subscribing when it changes.
+  const onActiveCountChange = useEffectEvent((count: number) => {
+    if (count > 8 && !isActive) void triggerProtocol()
+  })
+
+  // React to store updates via a subscription (the store is an external system).
+  useEffect(
+    () =>
+      useSentinel.subscribe((state, prev) => {
+        if (state.incidents === prev.incidents) return
+        onActiveCountChange(countActive(state.incidents))
+      }),
+    [],
+  )
 
   if (!isActive) return null
 

@@ -60,6 +60,7 @@ export default function TrainingSession() {
 
   useEffect(() => {
     if (!scenarioId) return
+    const timers = eventTimersRef.current
     startTimeRef.current = Date.now()
 
     training.scenarios.get(Number(scenarioId)).then((s) => {
@@ -71,10 +72,10 @@ export default function TrainingSession() {
           setActiveEvents((prev) => [...prev, { event, index, arrivedAt: Date.now(), dispatched: false, correct: null, responseMs: null }])
           toast.warning(`📡 ${event.type.toUpperCase()} — Incoming`, { description: event.description.slice(0, 55) + '…', duration: 4000 })
         }, event.at_seconds * 1000)
-        eventTimersRef.current.push(t)
+        timers.push(t)
       })
       const endT = setTimeout(() => endSession(), s.duration_minutes * 60 * 1000)
-      eventTimersRef.current.push(endT)
+      timers.push(endT)
     })
 
     timerRef.current = setInterval(() => {
@@ -85,7 +86,6 @@ export default function TrainingSession() {
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
-      const timers = eventTimersRef.current
       timers.forEach(clearTimeout)
     }
   }, [scenarioId, endSession])
