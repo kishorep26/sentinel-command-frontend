@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
+// The dashboard is a public demo; per-user areas need a signed-in user.
 const isProtected = createRouteMatcher([
-  '/dashboard(.*)',
   '/training(.*)',
   '/instructor(.*)',
 ])

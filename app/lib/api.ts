@@ -65,7 +65,7 @@ export const api = {
   },
 
   admin: {
-    reset: () => mutateJson<unknown>('POST', '/reset'),
+    reset: (authToken: string) => mutateJson<unknown>('POST', '/reset', undefined, authToken),
     searchAddress: (query: string) =>
       fetchJson<Array<{ lat: number; lon: number; address: string }>>(
         `/search-address?query=${encodeURIComponent(query)}`,

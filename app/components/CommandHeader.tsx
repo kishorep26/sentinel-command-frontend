@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { UserButton } from '@clerk/nextjs'
+import { SignInButton, UserButton, useAuth } from '@clerk/nextjs'
 import { AlertTriangle, Shield, RotateCcw, GraduationCap, Siren } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSentinel } from '@/app/store/sentinel'
@@ -18,6 +18,7 @@ const THREAT: Record<string, { label: string; style: string }> = {
 export default function CommandHeader() {
   const stats    = useSentinel((s) => s.stats)
   const connect  = useSentinel((s) => s.connect)
+  const { isSignedIn, getToken } = useAuth()
   const [isResetting, setIsResetting] = useState(false)
   const [clock, setClock] = useState('')
 
@@ -39,7 +40,9 @@ export default function CommandHeader() {
     if (!confirm('Reset all system data? This cannot be undone.')) return
     setIsResetting(true)
     try {
-      await api.admin.reset()
+      const token = await getToken()
+      if (!token) throw new Error('Sign in to reset the demo')
+      await api.admin.reset(token)
       await new Promise((r) => setTimeout(r, 800))
       window.location.reload()
     } catch (e) {
@@ -110,16 +113,26 @@ export default function CommandHeader() {
             <GraduationCap className="w-4 h-4 text-slate-600 group-hover:text-amber-400 transition-colors" />
           </Link>
 
-          <button
-            onClick={handleReset}
-            disabled={isResetting}
-            title="Reset System"
-            className="p-2 rounded-lg border border-transparent hover:border-red-500/30 hover:bg-red-500/10 transition-all group disabled:opacity-40"
-          >
-            <RotateCcw className={`w-4 h-4 text-slate-600 group-hover:text-red-400 transition-colors ${isResetting ? 'animate-spin' : ''}`} />
-          </button>
+          {isSignedIn && (
+            <button
+              onClick={handleReset}
+              disabled={isResetting}
+              title="Reset System"
+              className="p-2 rounded-lg border border-transparent hover:border-red-500/30 hover:bg-red-500/10 transition-all group disabled:opacity-40"
+            >
+              <RotateCcw className={`w-4 h-4 text-slate-600 group-hover:text-red-400 transition-colors ${isResetting ? 'animate-spin' : ''}`} />
+            </button>
+          )}
 
-          <UserButton />
+          {isSignedIn ? (
+            <UserButton />
+          ) : (
+            <SignInButton mode="modal">
+              <button className="px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono uppercase tracking-widest text-slate-400 hover:text-amber-400 hover:border-amber-500/40 transition-all">
+                Sign in
+              </button>
+            </SignInButton>
+          )}
         </div>
       </div>
     </div>
