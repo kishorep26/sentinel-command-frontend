@@ -14,17 +14,25 @@ const DEFAULT_STATS: Stats = {
   active_agents: 0,
 }
 
-const WS_MAX_RETRIES = 3          // give up on WS after 3 quick failures (serverless)
-const POLL_INTERVAL_MS = 8000     // 8s poll — avoids hammering Vercel serverless cold starts
+// State always loads over HTTP first and keeps polling. The WebSocket is an upgrade that
+// takes over only once it has delivered a message. It must not be a precondition: a
+// serverless host may refuse the socket, or accept it and never send anything, and a
+// long-running host only pushes on its next simulation tick (up to 30 s away).
+export const POLL_INTERVAL_MS = 8000 // 8 s: frequent enough to feel live, gentle on serverless
+export const WS_MAX_RETRIES = 3 // then stay on polling for the rest of the page session
+export const WS_RETRY_MS = 3000
+export const WS_SILENT_MS = 45_000 // longer than one backend tick with no message: no push here
 
 interface SentinelStore {
   incidents: Incident[]
   agents: Agent[]
   stats: Stats
   history: IncidentHistoryEntry[]
+  /** True once state has arrived at least once, over HTTP or the socket. */
   connected: boolean
   _ws: WebSocket | null
   _reconnectTimer: ReturnType<typeof setTimeout> | null
+  _silenceTimer: ReturnType<typeof setTimeout> | null
   _pollTimer: ReturnType<typeof setInterval> | null
   _wsFailures: number
 
@@ -32,6 +40,7 @@ interface SentinelStore {
   disconnect: () => void
   refresh: () => Promise<void>
   _applyUpdate: (update: StateUpdate) => void
+  _openSocket: () => void
   _startPolling: () => void
   _stopPolling: () => void
 }
@@ -44,6 +53,7 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
   connected: false,
   _ws: null,
   _reconnectTimer: null,
+  _silenceTimer: null,
   _pollTimer: null,
   _wsFailures: 0,
 
@@ -64,15 +74,15 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
         api.analytics.stats(),
         api.analytics.history(),
       ])
-      set({ incidents, agents, stats, history })
+      set({ incidents, agents, stats, history, connected: true })
     } catch (err) {
+      // Keep what is on screen. A cold backend answers on a later poll.
       console.warn('[Sentinel] HTTP refresh failed', err)
     }
   },
 
   _startPolling: () => {
     if (get()._pollTimer) return
-    // Do an immediate fetch then poll on interval
     get().refresh()
     const timer = setInterval(() => get().refresh(), POLL_INTERVAL_MS)
     set({ _pollTimer: timer })
@@ -84,53 +94,56 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
   },
 
   connect: () => {
+    get()._startPolling()
+    get()._openSocket()
+  },
+
+  _openSocket: () => {
     const state = get()
+    if (state._ws || state._wsFailures >= WS_MAX_RETRIES) return
 
-    // Already have an open WS
-    if (state._ws && state._ws.readyState === WebSocket.OPEN) return
-
-    // Given up on WS — just poll
-    if (state._wsFailures >= WS_MAX_RETRIES) {
-      get()._startPolling()
-      return
+    const clearSilence = () => {
+      const t = get()._silenceTimer
+      if (t) { clearTimeout(t); set({ _silenceTimer: null }) }
+    }
+    // An open socket that says nothing is not live. Close it, so the host isn't kept
+    // holding a connection it will never write to.
+    const watchSilence = () => {
+      clearSilence()
+      set({ _silenceTimer: setTimeout(() => ws.close(), WS_SILENT_MS) })
     }
 
     const ws = connectWebSocket(
       (data) => {
+        // The socket is delivering state: it takes over from polling.
         get()._applyUpdate(data as unknown as StateUpdate)
-      },
-      () => {
-        // Connected — stop any fallback polling
         set({ connected: true, _wsFailures: 0 })
         get()._stopPolling()
-        const t = get()._reconnectTimer
-        if (t) { clearTimeout(t); set({ _reconnectTimer: null }) }
+        watchSilence()
       },
+      watchSilence,
       () => {
+        if (get()._ws !== ws) return // closed by disconnect(), already cleaned up
+        clearSilence()
         const failures = get()._wsFailures + 1
-        set({ connected: false, _ws: null, _wsFailures: failures })
-
+        set({ _ws: null, _wsFailures: failures })
+        get()._startPolling()
         if (failures >= WS_MAX_RETRIES) {
-          // WS not supported (serverless) — switch permanently to HTTP polling
-          console.info('[Sentinel] WS unavailable after', failures, 'attempts — switching to HTTP polling')
-          get()._startPolling()
+          console.info('[Sentinel] No live socket after', failures, 'attempts; staying on HTTP polling')
           return
         }
-
-        // Transient failure — retry WS once
-        const timer = setTimeout(() => get().connect(), 3000)
-        set({ _reconnectTimer: timer })
-        get().refresh() // immediate refresh while waiting
+        set({ _reconnectTimer: setTimeout(() => get()._openSocket(), WS_RETRY_MS) })
       },
     )
     set({ _ws: ws })
   },
 
   disconnect: () => {
-    const { _ws, _reconnectTimer } = get()
+    const { _ws, _reconnectTimer, _silenceTimer } = get()
     if (_reconnectTimer) clearTimeout(_reconnectTimer)
+    if (_silenceTimer) clearTimeout(_silenceTimer)
+    set({ _ws: null, connected: false, _reconnectTimer: null, _silenceTimer: null, _wsFailures: 0 })
     _ws?.close()
     get()._stopPolling()
-    set({ _ws: null, connected: false, _reconnectTimer: null, _wsFailures: 0 })
   },
 }))

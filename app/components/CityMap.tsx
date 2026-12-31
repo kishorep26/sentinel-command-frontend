@@ -87,9 +87,14 @@ export default function CityMap() {
 
       <FixLeafletIcon />
       <MapContainer center={mapCenter} zoom={12} style={{ height: '100%', width: '100%' }}>
+        {/* OpenStreetMap's own tiles need no API key. The CARTO dark basemap used before
+            now stamps "API KEY REQUIRED" on every keyless tile. The dark look comes from
+            a CSS filter on this layer (globals.css: .sentinel-dark-tiles). */}
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; OpenStreetMap contributors &copy; CARTO'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          className="sentinel-dark-tiles"
+          maxZoom={19}
         />
         <MapController incidents={activeIncidents} />
 

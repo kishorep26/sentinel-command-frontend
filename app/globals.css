@@ -90,3 +90,13 @@ body::after {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.5);
 }
+
+/* Dark map without a keyed tile provider: OpenStreetMap's standard (light) tiles, inverted
+   and muted. Applied to the tile layer only, so markers, popups and risk zones keep their
+   own colours. The background shows while tiles load. */
+.leaflet-container {
+  background: #0b1220;
+}
+.sentinel-dark-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.35);
+}
