@@ -74,7 +74,8 @@ export default function ScenarioEditor() {
       {/* Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="glass-panel rounded-2xl w-full max-w-md border border-white/10 shadow-2xl overflow-hidden">
+          {/* No overflow-hidden here: it cut the address suggestions off below the first one. */}
+          <div className="glass-panel rounded-2xl w-full max-w-md border border-white/10 shadow-2xl">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <div>
