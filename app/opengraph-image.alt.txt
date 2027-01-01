@@ -1,0 +1,1 @@
+Sentinel Command. An emergency-dispatch simulation. The city and its units are simulated.

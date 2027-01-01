@@ -4,11 +4,14 @@ import type { Metadata, Viewport } from 'next'
 import { Outfit } from 'next/font/google'
 import { ClerkProvider } from '@clerk/nextjs'
 import { Toaster } from 'sonner'
+import { PORTFOLIO_URL, SITE_URL } from '@/app/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Sentinel Command',
-  description: 'Multi-Agent AI Emergency Response System',
-  manifest: '/manifest.json',
+  metadataBase: new URL(SITE_URL),
+  title: { default: 'Sentinel Command', template: '%s, Sentinel Command' },
+  description: 'The dispatch console of an emergency-dispatch simulation. The city and its units are simulated.',
+  applicationName: 'Sentinel Command',
+  authors: [{ name: 'Kishore Prashanth', url: PORTFOLIO_URL }],
   appleWebApp: {
     capable: true,
     title: 'Sentinel',
@@ -29,9 +32,6 @@ const outfit = Outfit({
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.ico" />
-      </head>
       <body className={`${outfit.className} antialiased text-gray-100`}>
         <ClerkProvider>
           {children}
