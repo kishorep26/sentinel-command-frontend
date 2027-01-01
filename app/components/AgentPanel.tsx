@@ -1,7 +1,7 @@
 'use client'
 
 import { Radio, Truck, ShieldCheck, Ambulance, Bot } from 'lucide-react'
-import { useSentinel } from '@/app/store/sentinel'
+import { noDataText, useSentinel } from '@/app/store/sentinel'
 import { SkeletonList } from './Skeleton'
 import type { Agent } from '@/app/types'
 
@@ -70,8 +70,7 @@ function AgentCard({ agent }: { agent: Agent }) {
       </div>
 
       {/* Footer */}
-      <div className="flex justify-between mt-3 text-[10px] font-mono text-slate-700 border-t border-white/5 pt-2">
-        <span>EFF {Math.round(agent.efficiency)}%</span>
+      <div className="flex justify-end mt-3 text-[10px] font-mono text-slate-700 border-t border-white/5 pt-2">
         <span>{agent.successful_responses} completed</span>
       </div>
     </div>
@@ -80,24 +79,25 @@ function AgentCard({ agent }: { agent: Agent }) {
 
 export default function AgentPanel() {
   const agents    = useSentinel((s) => s.agents)
-  const connected = useSentinel((s) => s.connected)
+  const noData    = useSentinel(noDataText)
+  const unreachable = useSentinel((s) => s.unreachable)
 
   return (
     <div className="glass-panel rounded-xl h-full flex flex-col border border-slate-800/50">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-800/50">
-        <Radio className="w-4 h-4 text-amber-500 animate-pulse" />
+        <Radio className="w-4 h-4 text-amber-500" />
         <span className="text-sm font-bold text-white tracking-wider uppercase font-mono">
           Fleet Status
         </span>
         <span className="ml-auto text-[10px] font-mono text-slate-600 bg-slate-900/60 px-2 py-0.5 rounded border border-slate-800">
-          {agents.length} units
+          {noData ? '-' : `${agents.length} ${agents.length === 1 ? 'unit' : 'units'}`}
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
         {agents.length === 0
-          ? (!connected ? <SkeletonList count={3} /> : (
-            <div className="text-center text-slate-600 py-10 font-mono text-sm">No units online</div>
+          ? (noData && !unreachable ? <SkeletonList count={3} /> : (
+            <div className="text-center text-slate-400 py-10 font-mono text-sm">{noData ?? 'No units'}</div>
           ))
           : agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)
         }

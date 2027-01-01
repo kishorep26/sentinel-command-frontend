@@ -34,7 +34,7 @@ function backendUp() {
   return fetchMock
 }
 
-const { useSentinel, POLL_INTERVAL_MS, WS_MAX_RETRIES, WS_RETRY_MS, WS_SILENT_MS } = await import('@/app/store/sentinel')
+const { noDataText, useSentinel, POLL_INTERVAL_MS, WS_MAX_RETRIES, WS_RETRY_MS, WS_SILENT_MS } = await import('@/app/store/sentinel')
 
 const lastSocket = () => MockWebSocket.instances[MockWebSocket.instances.length - 1]
 const refreshes = (fetchMock: ReturnType<typeof backendUp>) =>
@@ -170,5 +170,20 @@ describe('SentinelStore', () => {
     expect(useSentinel.getState().agents).toHaveLength(1)
     expect(useSentinel.getState().connected).toBe(true)
     warn.mockRestore()
+  })
+
+  it('says when there is no data, when the server is down, and when data last arrived', async () => {
+    useSentinel.setState({ lastUpdate: null, unreachable: false })
+    expect(noDataText(useSentinel.getState())).toBe('No data yet')
+
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await useSentinel.getState().refresh()
+    expect(noDataText(useSentinel.getState())).toBe('Cannot reach the server')
+
+    backendUp()
+    await useSentinel.getState().refresh()
+    expect(noDataText(useSentinel.getState())).toBeNull()
+    expect(useSentinel.getState().lastUpdate).toBe(Date.now())
+    expect(useSentinel.getState().unreachable).toBe(false)
   })
 })

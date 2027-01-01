@@ -23,14 +23,20 @@ export default function SessionResults() {
   const { id } = useParams<{ id: string }>()
   const { getToken } = useAuth()
   const [session, setSession] = useState<TrainingSession | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {
     const load = async () => {
       const token = await getToken()
       const sessions = await training.sessions.mine(token ?? undefined)
-      setSession(sessions.find((s) => s.id === Number(id)) ?? null)
+      const found = sessions.find((s) => s.id === Number(id))
+      if (found) setSession(found)
+      else setProblem('There is no session with this number in your account.')
     }
-    load().catch(console.error)
+    load().catch((e) => {
+      console.error(e)
+      setProblem('The result could not be loaded. Reload the page to try again.')
+    })
   }, [id, getToken])
 
   if (!session) {
@@ -38,7 +44,13 @@ export default function SessionResults() {
       <div className="min-h-screen">
         <AppHeader />
         <div className="pt-24 flex items-center justify-center min-h-screen">
-          <div className="text-slate-600 font-mono text-sm animate-pulse">Loading results...</div>
+          {problem ? (
+            <p role="alert" className="text-slate-300 text-sm">
+              {problem} <Link href="/training" className="underline">All scenarios</Link>
+            </p>
+          ) : (
+            <div className="text-slate-400 font-mono text-sm">Loading results...</div>
+          )}
         </div>
       </div>
     )

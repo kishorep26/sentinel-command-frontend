@@ -30,6 +30,10 @@ interface SentinelStore {
   history: IncidentHistoryEntry[]
   /** True once state has arrived at least once, over HTTP or the socket. */
   connected: boolean
+  /** When state last arrived (ms since 1970), or null if it never has. */
+  lastUpdate: number | null
+  /** True when the latest attempt to load state failed. */
+  unreachable: boolean
   _ws: WebSocket | null
   _reconnectTimer: ReturnType<typeof setTimeout> | null
   _silenceTimer: ReturnType<typeof setTimeout> | null
@@ -51,6 +55,8 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
   stats: DEFAULT_STATS,
   history: [],
   connected: false,
+  lastUpdate: null,
+  unreachable: false,
   _ws: null,
   _reconnectTimer: null,
   _silenceTimer: null,
@@ -74,10 +80,11 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
         api.analytics.stats(),
         api.analytics.history(),
       ])
-      set({ incidents, agents, stats, history, connected: true })
+      set({ incidents, agents, stats, history, connected: true, lastUpdate: Date.now(), unreachable: false })
     } catch (err) {
       // Keep what is on screen. A cold backend answers on a later poll.
       console.warn('[Sentinel] HTTP refresh failed', err)
+      set({ unreachable: true })
     }
   },
 
@@ -117,7 +124,7 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
       (data) => {
         // The socket is delivering state: it takes over from polling.
         get()._applyUpdate(data as unknown as StateUpdate)
-        set({ connected: true, _wsFailures: 0 })
+        set({ connected: true, lastUpdate: Date.now(), unreachable: false, _wsFailures: 0 })
         get()._stopPolling()
         watchSilence()
       },
@@ -147,3 +154,9 @@ export const useSentinel = create<SentinelStore>((set, get) => ({
     get()._stopPolling()
   },
 }))
+
+/** What a panel says while there is nothing true to show yet, or null once there is. */
+export function noDataText(s: Pick<SentinelStore, 'connected' | 'unreachable'>): string | null {
+  if (s.connected) return null
+  return s.unreachable ? 'Cannot reach the server' : 'No data yet'
+}

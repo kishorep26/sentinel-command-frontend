@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { Activity, Cpu, ShieldCheck, ArrowRight, BrainCircuit, Shield } from 'lucide-react';
+import { Cpu, ShieldCheck, ArrowRight, BrainCircuit, Shield } from 'lucide-react';
+import { BACKEND_SOURCE_URL, PORTFOLIO_URL, SOURCE_URL, pageMetadata } from '@/app/lib/site';
+
+export const metadata = pageMetadata(
+  'Sentinel Command: an emergency-dispatch simulation',
+  'Describe an emergency in plain words and watch it get classified, mapped and assigned to a fire, medical or police unit. The city and its units are simulated.',
+  '/',
+);
 
 export default function LandingPage() {
   return (
@@ -17,15 +24,11 @@ export default function LandingPage() {
           <div className="w-10 h-10 border border-slate-700 bg-slate-900 rounded-sm flex items-center justify-center">
             <Shield className="text-slate-400 w-5 h-5" />
           </div>
-          <span className="font-bold tracking-[0.3em] text-lg text-white">SENTINEL<span className="text-amber-600">.V4</span></span>
+          <span className="font-bold tracking-[0.3em] text-lg text-white">SENTINEL</span>
         </div>
-        <div className="flex items-center gap-8 text-xs font-mono tracking-widest text-slate-500 uppercase">
-          <span className="flex items-center gap-2">
-            <Activity className="w-3 h-3 text-emerald-700 animate-pulse" />
-            System Optimal
-          </span>
-          <span>Build 9.2.14</span>
-          <span className="text-amber-700/50">Restricted Access</span>
+        <div className="flex items-center gap-8 text-sm text-slate-300">
+          <a href={SOURCE_URL} className="hover:text-white">Source code</a>
+          <a href={PORTFOLIO_URL} className="hover:text-white">Portfolio</a>
         </div>
       </nav>
 
@@ -33,7 +36,7 @@ export default function LandingPage() {
       <main className="relative z-10 container mx-auto px-6 pt-32 pb-12 flex flex-col items-start text-left max-w-7xl">
 
         <div className="inline-flex items-center gap-3 px-4 py-2 border-l-2 border-amber-600 bg-amber-900/10 text-amber-500 text-xs font-mono mb-10 tracking-[0.2em] uppercase">
-          <span>Live simulation · demo data</span>
+          <span>Simulation with demo data</span>
         </div>
 
         <h1 className="text-7xl md:text-9xl font-black mb-8 tracking-tighter text-white leading-[0.85] opacity-90">
@@ -52,7 +55,7 @@ export default function LandingPage() {
             className="group relative px-12 py-6 bg-white text-black font-bold text-lg overflow-hidden hover:bg-amber-500 transition-colors duration-300 rounded-sm"
           >
             <span className="relative z-10 flex items-center gap-4 tracking-widest uppercase">
-              Live Dispatch <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              Open the dashboard <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </span>
           </Link>
           <Link
@@ -94,16 +97,15 @@ export default function LandingPage() {
 
         </div>
 
-        <div className="mt-32 w-full flex justify-between items-end text-[10px] text-slate-700 font-mono tracking-widest uppercase">
-          <div>
-            DEMO PROJECT<br />
-            SIMULATED INCIDENTS AND UNITS
-          </div>
-          <div className="text-right">
-            NEXT.JS · FASTAPI · LEAFLET<br />
-            SOURCE ON GITHUB
-          </div>
-        </div>
+        <footer className="mt-32 w-full border-t border-slate-800 pt-6 text-sm leading-6 text-slate-400">
+          <p>This is a demo project. The city, its incidents and its units are simulated; nothing here dispatches real responders.</p>
+          <p>
+            Made by Kishore Prashanth. Source code: <a href={SOURCE_URL} className="underline">website</a>{' '}
+            and <a href={BACKEND_SOURCE_URL} className="underline">backend</a>.{' '}
+            <a href={`${SOURCE_URL}/blob/main/LICENSE`} className="underline">MIT licence</a>.{' '}
+            <a href={PORTFOLIO_URL} className="underline">Portfolio</a>.
+          </p>
+        </footer>
 
       </main>
     </div>

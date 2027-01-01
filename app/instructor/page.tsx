@@ -11,6 +11,7 @@ export default function InstructorDashboard() {
   const { getToken } = useAuth()
   const [sessions, setSessions] = useState<TrainingSession[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -19,6 +20,7 @@ export default function InstructorDashboard() {
         setSessions(await training.sessions.all(token ?? undefined))
       } catch (e) {
         console.error(e)
+        setFailed(true)
       } finally {
         setLoading(false)
       }
@@ -29,7 +31,8 @@ export default function InstructorDashboard() {
   const completed = sessions.filter((s) => s.status === 'completed')
   const avgPct = completed.length > 0
     ? Math.round(completed.reduce((sum, s) => sum + (s.max_score > 0 ? (s.score / s.max_score) * 100 : 0), 0) / completed.length)
-    : 0
+    : null
+  const known = !loading && !failed
   const uniqueTrainees = new Set(sessions.map((s) => s.trainee_id)).size
 
   return (
@@ -49,9 +52,9 @@ export default function InstructorDashboard() {
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           {[
-            { icon: <Users    className="w-5 h-5 text-slate-500" />, label: 'Trainees',     value: uniqueTrainees, sub: 'unique accounts' },
-            { icon: <BarChart3 className="w-5 h-5 text-slate-500" />, label: 'Sessions',    value: completed.length, sub: 'completed' },
-            { icon: <Target   className="w-5 h-5 text-slate-500" />, label: 'Avg Score',   value: `${avgPct}%`, sub: 'across all sessions' },
+            { icon: <Users    className="w-5 h-5 text-slate-500" />, label: 'Trainees',     value: known ? uniqueTrainees : '-', sub: 'unique accounts' },
+            { icon: <BarChart3 className="w-5 h-5 text-slate-500" />, label: 'Sessions',    value: known ? completed.length : '-', sub: 'completed' },
+            { icon: <Target   className="w-5 h-5 text-slate-500" />, label: 'Avg Score',   value: known && avgPct !== null ? `${avgPct}%` : '-', sub: 'across completed sessions' },
           ].map(({ icon, label, value, sub }) => (
             <div key={label} className="glass-panel rounded-xl p-5 border border-slate-800/50">
               <div className="flex items-center gap-2 mb-3">{icon}<span className="text-xs text-slate-500 font-mono uppercase tracking-widest">{label}</span></div>
@@ -65,11 +68,15 @@ export default function InstructorDashboard() {
         <div className="glass-panel rounded-xl border border-slate-800/50 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-800/50 flex items-center justify-between">
             <span className="font-bold text-white tracking-wide">Recent Sessions</span>
-            <span className="text-xs font-mono text-slate-600">{sessions.length} total</span>
+            <span className="text-xs font-mono text-slate-600">{known ? `${sessions.length} total` : ''}</span>
           </div>
 
           {loading ? (
             <div className="p-10 text-center text-slate-600 font-mono text-sm animate-pulse">Loading sessions...</div>
+          ) : failed ? (
+            <div role="alert" className="p-10 text-center text-slate-300 text-sm">
+              The sessions could not be loaded. This page needs an instructor account; if you have one, reload to try again.
+            </div>
           ) : sessions.length === 0 ? (
             <div className="p-10 text-center text-slate-600 font-mono text-sm">
               No sessions yet — trainees will appear here after completing scenarios.

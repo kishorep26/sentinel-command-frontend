@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
 import { Clock, Zap, ChevronRight, BarChart3, AlertTriangle } from 'lucide-react'
@@ -25,19 +25,28 @@ export default function TrainingHub() {
   const { getToken } = useAuth()
   const router = useRouter()
   const [scenarios, setScenarios] = useState<Scenario[]>([])
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [startFailed, setStartFailed] = useState(false)
   const [starting, setStarting] = useState<number | null>(null)
 
-  useEffect(() => {
-    training.scenarios.list().then(setScenarios).catch(console.error)
+  const load = useCallback(() => {
+    training.scenarios.list().then(
+      (list) => { setScenarios(list); setLoadState('ready') },
+      (e) => { console.error(e); setLoadState('failed') },
+    )
   }, [])
+
+  useEffect(() => { load() }, [load])
 
   const startSession = async (scenarioId: number) => {
     setStarting(scenarioId)
+    setStartFailed(false)
     try {
       const token = await getToken()
       const session = await training.sessions.start(scenarioId, undefined, token ?? undefined)
       router.push(`/training/session/${session.id}?scenario=${scenarioId}`)
     } catch {
+      setStartFailed(true)
       setStarting(null)
     }
   }
@@ -58,6 +67,12 @@ export default function TrainingHub() {
             Practice dispatch decisions under pressure. Each scenario scores your speed and unit accuracy in real time.
           </p>
         </div>
+
+        {startFailed && (
+          <p role="alert" className="mb-4 text-sm text-red-300">
+            The session could not start. The server did not answer or refused it. Try again in a minute.
+          </p>
+        )}
 
         {/* Scenario cards */}
         <div className="space-y-4">
@@ -139,7 +154,14 @@ export default function TrainingHub() {
 
           {scenarios.length === 0 && (
             <div className="glass-panel rounded-xl p-12 text-center border border-slate-800/50">
-              <div className="text-slate-600 font-mono animate-pulse text-sm">Loading scenarios...</div>
+              {loadState === 'loading' && <div className="text-slate-400 font-mono text-sm">Loading scenarios...</div>}
+              {loadState === 'ready' && <div className="text-slate-400 font-mono text-sm">There are no scenarios.</div>}
+              {loadState === 'failed' && (
+                <div role="alert" className="text-slate-300 text-sm">
+                  The scenarios could not be loaded.{' '}
+                  <button onClick={() => { setLoadState('loading'); load() }} className="underline">Try again</button>
+                </div>
+              )}
             </div>
           )}
         </div>

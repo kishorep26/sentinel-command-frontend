@@ -24,6 +24,7 @@ function CollapseButton({
       className="absolute top-1/2 -translate-y-1/2 w-5 h-10 bg-slate-900/90 border border-white/10 hover:border-amber-500/30 hover:bg-slate-800 flex items-center justify-center rounded transition-all z-30 group"
       style={{ [side === 'left' ? 'right' : 'left']: '-10px' }}
       title={collapsed ? 'Expand panel' : 'Collapse panel'}
+      aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${side === 'left' ? 'incidents' : 'units'} panel`}
     >
       <Icon className="w-3 h-3 text-slate-600 group-hover:text-amber-400 transition-colors" />
     </button>
@@ -41,7 +42,7 @@ export default function Dashboard() {
       <CommandHeader />
 
       {/* Map layer */}
-      <div className="absolute inset-0 z-0" style={{ top: 65 }}>
+      <div className="absolute inset-0 z-0" style={{ top: 80 }}>
         <CityMap />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.65)_100%)] pointer-events-none z-[1]" />
       </div>
@@ -49,7 +50,7 @@ export default function Dashboard() {
       {/* Side panels row */}
       <div
         className="absolute inset-x-0 z-10 pointer-events-none flex justify-between items-start px-4 gap-4"
-        style={{ top: 73, bottom: logOpen ? 196 : 40 }}
+        style={{ top: 88, bottom: logOpen ? 196 : 40 }}
       >
         {/* Left — Incidents */}
         <div className={`relative pointer-events-auto h-full transition-all duration-300 ${leftOpen ? 'w-[360px]' : 'w-0'}`}>
@@ -77,6 +78,7 @@ export default function Dashboard() {
         <div className="flex justify-center">
           <button
             onClick={() => setLogOpen((v) => !v)}
+            aria-expanded={logOpen}
             className="flex items-center gap-2 px-4 py-1 bg-slate-950/90 border border-white/10 border-b-0 rounded-t-lg text-[10px] font-mono text-slate-500 hover:text-amber-400 hover:border-amber-500/20 transition-all"
           >
             {logOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}

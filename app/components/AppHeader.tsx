@@ -3,10 +3,10 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { UserButton } from '@clerk/nextjs'
-import { Activity, Shield } from 'lucide-react'
+import { Shield } from 'lucide-react'
 
 const NAV = [
-  { href: '/dashboard', label: 'LIVE DISPATCH' },
+  { href: '/dashboard', label: 'DASHBOARD' },
   { href: '/training',  label: 'TRAINING'      },
   { href: '/instructor', label: 'INSTRUCTOR'   },
 ]
@@ -23,7 +23,7 @@ export default function AppHeader() {
             <Shield className="w-4 h-4 text-amber-500" />
           </div>
           <span className="font-black text-xl tracking-[0.2em] font-mono text-white">
-            SENTINEL<span className="text-amber-500">.V4</span>
+            SENTINEL
           </span>
         </Link>
 
@@ -49,10 +49,6 @@ export default function AppHeader() {
 
         {/* Right */}
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Activity className="w-3 h-3 text-emerald-600 animate-pulse" />
-            <span className="text-[10px] text-slate-600 font-mono tracking-widest uppercase">Online</span>
-          </div>
           <UserButton />
         </div>
       </div>

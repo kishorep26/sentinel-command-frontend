@@ -14,22 +14,28 @@ export default function ScenarioEditor() {
   const [loading, setLoading] = useState(false)
   const [searching, setSearching] = useState(false)
   const [results, setResults] = useState<GeoResult[]>([])
+  const [searchNote, setSearchNote] = useState('')
   const [selected, setSelected] = useState<GeoResult | null>(null)
   const [form, setForm] = useState({ address: '', lat: 40.7128, lon: -74.006, description: '' })
 
   const searchAddress = async (q: string) => {
-    if (q.length < 3) { setResults([]); return }
+    if (q.trim().length < 3) return
     setSearching(true)
+    setResults([])
+    setSearchNote('')
     try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5`,
         { headers: { 'User-Agent': 'sentinel-command-frontend/2.0' } }
       )
-      setResults((await res.json()).map((r: Record<string, string>) => ({
+      if (!res.ok) throw new Error(`address search answered ${res.status}`)
+      const found: GeoResult[] = (await res.json()).map((r: Record<string, string>) => ({
         lat: parseFloat(r.lat), lon: parseFloat(r.lon), address: r.display_name,
-      })))
+      }))
+      setResults(found)
+      if (found.length === 0) setSearchNote('No address found. Try a street and a city.')
     } catch {
-      setResults([{ lat: 40.7128, lon: -74.006, address: '[Fallback] Times Square, NYC' }])
+      setSearchNote('The address search did not answer. Try again in a minute.')
     } finally {
       setSearching(false)
     }
@@ -45,9 +51,8 @@ export default function ScenarioEditor() {
         location: { lat: form.lat, lon: form.lon },
         description: form.description || form.address,
       })
-      const types = incidents.map((i) => i.type.toUpperCase()).join(' + ')
-      toast.success(incidents.length > 1 ? `${incidents.length} units deployed` : `${types} unit deployed`, {
-        description: `${incidents.length} unit(s) dispatched to location`,
+      toast.success(incidents.length === 1 ? '1 incident created' : `${incidents.length} incidents created`, {
+        description: `Classified as ${incidents.map((i) => i.type).join(', ')}`,
       })
       setIsOpen(false)
       setForm({ address: '', lat: 40.7128, lon: -74.006, description: '' })
@@ -84,6 +89,7 @@ export default function ScenarioEditor() {
               </div>
               <button
                 onClick={() => setIsOpen(false)}
+                aria-label="Close"
                 className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-500 hover:text-white transition"
               >
                 <X className="w-4 h-4" />
@@ -118,14 +124,26 @@ export default function ScenarioEditor() {
                     onChange={(e) => {
                       setForm({ ...form, address: e.target.value })
                       setSelected(null)
-                      searchAddress(e.target.value)
+                      setResults([])
+                      setSearchNote('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { e.preventDefault(); void searchAddress(form.address) }
                     }}
                     placeholder="Search address or landmark..."
-                    className="w-full bg-slate-900/80 text-white text-sm rounded-xl px-4 py-3 border border-white/10 focus:border-amber-500/50 focus:outline-none focus:ring-1 focus:ring-amber-500/20 transition font-mono placeholder:text-slate-600"
+                    aria-label="Address or landmark"
+                    className="w-full bg-slate-900/80 text-white text-sm rounded-xl pl-4 pr-24 py-3 border border-white/10 focus:border-amber-500/50 focus:outline-none focus:ring-1 focus:ring-amber-500/20 transition font-mono placeholder:text-slate-600"
                   />
-                  {searching && (
-                    <Loader2 className="absolute right-3 top-3.5 w-4 h-4 text-amber-500 animate-spin" />
-                  )}
+                  {/* On request only: the free address service does not allow a search per keystroke. */}
+                  <button
+                    type="button"
+                    onClick={() => void searchAddress(form.address)}
+                    disabled={searching || form.address.trim().length < 3}
+                    className="absolute right-2 top-2 px-3 py-1.5 rounded-lg text-sm bg-slate-700 text-white hover:bg-slate-600 disabled:opacity-50"
+                  >
+                    {searching ? <Loader2 className="w-4 h-4 animate-spin" aria-label="Searching" /> : 'Search'}
+                  </button>
+                  {searchNote && <p role="status" className="mt-1.5 text-sm text-amber-400">{searchNote}</p>}
                   {results.length > 0 && !selected && (
                     <div className="absolute top-full left-0 right-0 mt-1 glass-panel rounded-xl border border-white/10 shadow-2xl z-50 max-h-52 overflow-y-auto custom-scrollbar">
                       {results.map((r, i) => (
@@ -149,7 +167,7 @@ export default function ScenarioEditor() {
                     <div className="mt-1.5 text-[11px] bg-emerald-500/10 text-emerald-400 px-3 py-1.5 rounded-lg border border-emerald-500/20 font-mono flex items-center gap-1.5">
                       <span className="text-emerald-500">✓</span>
                       {selected.lat.toFixed(4)}, {selected.lon.toFixed(4)}
-                      <button type="button" onClick={() => { setSelected(null); setForm({ ...form, address: '' }) }} className="ml-auto text-slate-600 hover:text-white">
+                      <button type="button" onClick={() => { setSelected(null); setForm({ ...form, address: '' }) }} aria-label="Clear the address" className="ml-auto text-slate-600 hover:text-white">
                         <X className="w-3 h-3" />
                       </button>
                     </div>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Flame, Car, HeartPulse, Siren, AlertTriangle, CheckCircle2, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useSentinel } from '@/app/store/sentinel'
+import { noDataText, useSentinel } from '@/app/store/sentinel'
 import { api } from '@/app/lib/api'
 import type { Incident } from '@/app/types'
 
@@ -70,6 +70,7 @@ function IncidentCard({ incident, onResolve, resolving }: {
 export default function IncidentPanel() {
   const incidents    = useSentinel((s) => s.incidents)
   const refresh      = useSentinel((s) => s.refresh)
+  const noData       = useSentinel(noDataText)
   const [resolving, setResolving]       = useState<number | null>(null)
   const [resolvingAll, setResolvingAll] = useState(false)
 
@@ -77,13 +78,15 @@ export default function IncidentPanel() {
 
   const resolveAll = async () => {
     if (active.length === 0) return
+    if (!confirm('Resolve every open incident? Everyone using this demo shares them.')) return
     setResolvingAll(true)
     try {
-      await Promise.allSettled(active.map((i) => api.incidents.resolve(i.id)))
+      const outcomes = await Promise.allSettled(active.map((i) => api.incidents.resolve(i.id)))
       await refresh()
-      toast.success(`${active.length} incident${active.length > 1 ? 's' : ''} resolved`, {
-        description: 'All units returning to patrol',
-      })
+      const done = outcomes.filter((o) => o.status === 'fulfilled').length
+      const text = `${done} of ${active.length} incident${active.length > 1 ? 's' : ''} resolved`
+      if (done === active.length) toast.success(text)
+      else toast.error(text, { description: 'The server refused the rest or did not answer.' })
     } catch (e) {
       toast.error('Failed to resolve all', { description: String(e) })
     } finally {
@@ -119,7 +122,7 @@ export default function IncidentPanel() {
             ? 'text-red-400 border-red-500/25 bg-red-500/10'
             : 'text-slate-600 border-slate-800 bg-transparent'
         }`}>
-          {active.length}
+          {noData ? '-' : active.length}
         </span>
 
         {/* Resolve all button — always visible when there are active incidents */}
@@ -140,9 +143,9 @@ export default function IncidentPanel() {
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
         {active.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 text-slate-600">
-            <CheckCircle2 className="w-10 h-10 mb-2 text-slate-800" />
-            <span className="text-sm font-mono">Sector clear</span>
+          <div className="flex flex-col items-center justify-center h-40 text-slate-400">
+            {!noData && <CheckCircle2 className="w-10 h-10 mb-2 text-slate-800" />}
+            <span className="text-sm font-mono">{noData ?? 'No open incidents'}</span>
           </div>
         ) : (
           active.map((incident) => (

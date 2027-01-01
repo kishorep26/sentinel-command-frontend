@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
 import { AlertTriangle, CheckCircle2, Clock, Flame, HeartPulse, Car, Siren, Shield, Radio } from 'lucide-react'
@@ -35,6 +36,8 @@ export default function TrainingSession() {
   const { getToken } = useAuth()
 
   const [scenario, setScenario] = useState<Scenario | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'failed'>('idle')
   const [elapsed, setElapsed] = useState(0)
   const [activeEvents, setActiveEvents] = useState<ActiveEvent[]>([])
   const [nowMs, setNowMs] = useState(0)
@@ -49,12 +52,14 @@ export default function TrainingSession() {
     if (timerRef.current) clearInterval(timerRef.current)
     const timers = eventTimersRef.current
     timers.forEach(clearTimeout)
+    setSaveState('saving')
     try {
       const token = await getToken()
       await training.sessions.complete(Number(id), resultsRef.current, token ?? undefined)
       router.push(`/training/results/${id}`)
     } catch {
-      router.push('/training')
+      // Stay here: leaving would lose the result.
+      setSaveState('failed')
     }
   }, [id, getToken, router])
 
@@ -76,6 +81,9 @@ export default function TrainingSession() {
       })
       const endT = setTimeout(() => endSession(), s.duration_minutes * 60 * 1000)
       timers.push(endT)
+    }).catch((e) => {
+      console.error(e)
+      setLoadFailed(true)
     })
 
     timerRef.current = setInterval(() => {
@@ -115,15 +123,36 @@ export default function TrainingSession() {
   if (!scenario) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-slate-600 font-mono text-sm animate-pulse flex items-center gap-2">
-          <Radio className="w-4 h-4" /> Initialising scenario...
-        </div>
+        {loadFailed || !scenarioId ? (
+          <p role="alert" className="text-slate-300 text-sm">
+            This scenario could not be loaded. <Link href="/training" className="underline">All scenarios</Link>
+          </p>
+        ) : (
+          <div className="text-slate-400 font-mono text-sm flex items-center gap-2">
+            <Radio className="w-4 h-4" /> Loading the scenario...
+          </div>
+        )}
       </div>
     )
   }
 
   return (
     <div className="min-h-screen flex flex-col">
+      {saveState !== 'idle' && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 p-6">
+          {saveState === 'saving' ? (
+            <p role="status" className="text-white">Saving your result...</p>
+          ) : (
+            <div role="alert" className="max-w-md text-slate-200">
+              <p className="mb-4">Your result could not be saved. Keep this page open and try again; leaving it loses the result.</p>
+              <button onClick={() => void endSession()} className="bg-amber-500 hover:bg-amber-400 text-black font-bold px-5 py-2.5 rounded-lg mr-4">
+                Save again
+              </button>
+              <Link href="/training" className="underline">Leave without saving</Link>
+            </div>
+          )}
+        </div>
+      )}
       {/* Session header */}
       <div className="fixed top-0 w-full z-[100] border-b border-white/10 bg-slate-950/95 backdrop-blur-xl">
         <div className="flex items-center justify-between px-8 py-3">
